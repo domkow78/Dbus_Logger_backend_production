@@ -99,6 +99,19 @@ APP_LOG_RETENTION_DAYS = 30
 LOGS_RETENTION_DAYS = 30  # domyślnie 7 dni, zmień wg potrzeb
 
 
+# ==============================================================================
+# KOMENDA WYSYŁANA JEDNORAZOWO PO STARCIE CYKLU
+# ==============================================================================
+# Jeśli włączone, zaraz po wykryciu startu cyklu (CYCLE_START_DATA) backend
+# wysyła dodatkową ramkę UART (ADDR + CMD_H + CMD_L + DATA), tą samą ścieżką
+# co POST /uart/send.
+POST_CYCLE_START_COMMAND_ENABLED = get_env_bool("POST_CYCLE_START_COMMAND_ENABLED", False)
+POST_CYCLE_START_ADDR = get_env_int("POST_CYCLE_START_ADDR", 0)
+POST_CYCLE_START_CMD_H = get_env_int("POST_CYCLE_START_CMD_H", 0)
+POST_CYCLE_START_CMD_L = get_env_int("POST_CYCLE_START_CMD_L", 0)
+POST_CYCLE_START_DATA = []  # lista intów 0-255, np. [0xAA, 0x01]
+
+
 # ============================================================================
 # KONFIGURACJA OLED (SSD1306 128x32, I2C)
 # ============================================================================

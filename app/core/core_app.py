@@ -722,16 +722,46 @@ class ApplicationService:
             if self.cycle_active:
                 logger.warning("Cycle start detected but cycle already active")
                 return
-            
+
             # Pobierz nowy numer cyklu
             self.current_cycle = self.cycle_counter.get_next()
             self.cycle_active = True
-            
+
             # Rozpocznij nowy log
             filename = self.log_manager.start_new_log(self.current_cycle, timestamp)
-            
+
             self.app_logger.log_info(f"Cycle {self.current_cycle} started -> {filename}")
             logger.info(f"Cycle {self.current_cycle} started")
+
+        # Poza _status_lock, żeby ewentualne oczekiwanie na idle line w send_data()
+        # nie blokowało innych odczytów statusu (np. /health, /status).
+        if config.POST_CYCLE_START_COMMAND_ENABLED:
+            self._send_post_start_command()
+
+    def _send_post_start_command(self):
+        """
+        Wysyła jednorazową komendę UART skonfigurowaną w config.py
+        (POST_CYCLE_START_*), tą samą ścieżką co POST /uart/send.
+        """
+        uart_handler = self.connection_manager.get_uart_handler()
+        if not uart_handler:
+            self.app_logger.log_warning("Post-start command skipped: UART handler unavailable")
+            return
+
+        payload = bytes([
+            config.POST_CYCLE_START_ADDR,
+            config.POST_CYCLE_START_CMD_H,
+            config.POST_CYCLE_START_CMD_L,
+        ]) + bytes(config.POST_CYCLE_START_DATA)
+
+        try:
+            success = uart_handler.send_data(payload, timeout=2)
+            if success:
+                self.app_logger.log_info(f"Post-start command sent: {payload.hex().upper()}")
+            else:
+                self.app_logger.log_warning("Post-start command send failed (timeout)")
+        except Exception as e:
+            self.app_logger.log_error(f"Post-start command error: {e}")
 
     def _handle_cycle_end(self, timestamp: datetime):
         """

@@ -3,7 +3,7 @@ Minimalny serwis OLED SSD1306 (I2C) dla Raspberry Pi.
 
 Wyświetlanie:
 - Linia 1: pełny adres IP
-- Linia 2: czas HH:MM + spacja + nazwa stanowiska/hosta
+- Linia 2: czas HH:MM + "Host: " + nazwa stanowiska/hosta
 - Linia 3: status komendy po starcie cyklu (Data Collector: ON/OFF)
 """
 
@@ -99,7 +99,7 @@ class OledDisplayService:
             ip = config.get_local_ip()
             station_id = config.get_station_id()
             hhmm = datetime.now().strftime("%H:%M")
-            line2 = f"{hhmm}     {station_id}"
+            line2 = f"{hhmm}  Host: {station_id}"
             diag_state = "ON" if config.POST_CYCLE_START_COMMAND_ENABLED else "OFF"
             line3 = f"Data Collector: {diag_state}"
             self._render(ip, line2, line3)

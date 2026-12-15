@@ -4,6 +4,7 @@ Minimalny serwis OLED SSD1306 (I2C) dla Raspberry Pi.
 Wyświetlanie:
 - Linia 1: pełny adres IP
 - Linia 2: czas HH:MM + spacja + nazwa stanowiska/hosta
+- Linia 3: status komendy po starcie cyklu (Auto Diag: ON/OFF)
 """
 
 import logging
@@ -99,16 +100,19 @@ class OledDisplayService:
             station_id = config.get_station_id()
             hhmm = datetime.now().strftime("%H:%M")
             line2 = f"{hhmm}     {station_id}"
-            self._render(ip, line2)
+            diag_state = "ON" if config.POST_CYCLE_START_COMMAND_ENABLED else "OFF"
+            line3 = f"Auto Diag: {diag_state}"
+            self._render(ip, line2, line3)
             self._stop_event.wait(self.update_sec)
 
-    def _render(self, ip: str, hhmm: str):
+    def _render(self, ip: str, line2: str, line3: str):
         if not self._device or not self._canvas_ctx:
             return
 
         try:
             with self._canvas_ctx(self._device) as draw:
                 draw.text((0, 0), ip, fill="white")
-                draw.text((0, 16), hhmm, fill="white")
+                draw.text((0, 11), line2, fill="white")
+                draw.text((0, 22), line3, fill="white")
         except Exception as exc:
             logger.warning("OLED: błąd renderowania (%s)", exc)

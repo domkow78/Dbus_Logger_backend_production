@@ -106,7 +106,7 @@ LOGS_RETENTION_DAYS = 30  # domyślnie 7 dni, zmień wg potrzeb
 # wysyła dodatkową ramkę UART (ADDR + CMD_H + CMD_L + DATA), tą samą ścieżką
 # co POST /uart/send.
 POST_CYCLE_START_COMMAND_ENABLED = get_env_bool("POST_CYCLE_START_COMMAND_ENABLED", True)
-POST_CYCLE_START_ADDR = get_env_int("POST_CYCLE_START_ADDR", 0x11)
+POST_CYCLE_START_ADDR = get_env_int("POST_CYCLE_START_ADDR", 0x1E)
 POST_CYCLE_START_CMD_H = get_env_int("POST_CYCLE_START_CMD_H", 0xC0)
 POST_CYCLE_START_CMD_L = get_env_int("POST_CYCLE_START_CMD_L", 0x0E)
 POST_CYCLE_START_DATA = [0x00, 0x02]  # lista intów 0-255

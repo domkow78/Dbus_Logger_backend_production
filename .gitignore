@@ -2,5 +2,10 @@ venv/
 __pycache
 *.pyc
 
+# Logi wygenerowane w runtime (przykładowe pliki w app_logs/ zostają śledzone)
+logs/*.txt
+logs/.cycle_counter
+app_logs/*.log
+
 
 

@@ -16,6 +16,7 @@ REST API backend do monitorowania i logowania komunikacji UART z automatyczną d
 - [Logi](#logi)
 - [Docker](#docker)
 - [Zmienne środowiskowe](#zmienne-środowiskowe)
+- [Wyświetlacz OLED](#wyświetlacz-oled)
 
 ---
 
@@ -130,6 +131,22 @@ Cykl jest wykrywany na podstawie ramki UART z określoną komendą i danymi:
 |-----------|----------|-----------|
 | START     | `0x1001` | `0x01 00` |
 | END       | `0x1001` | `0x03 00` |
+
+### Komenda wysyłana po starcie cyklu
+
+Opcjonalnie, zaraz po wykryciu startu cyklu backend może jednorazowo wysłać dodatkową ramkę UART — tą samą ścieżką co `POST /uart/send` (patrz [Endpointy API](#endpointy-api)).
+
+| Parametr                        | Wartość domyślna | Opis                                      |
+|----------------------------------|-------------------|--------------------------------------------|
+| `POST_CYCLE_START_COMMAND_ENABLED` | `True`         | Włącza/wyłącza wysyłkę komendy po starcie cyklu |
+| `POST_CYCLE_START_ADDR`         | `0x1E`            | Adres urządzenia docelowego                |
+| `POST_CYCLE_START_CMD_H`        | `0xC0`            | Komenda, bajt HIGH                         |
+| `POST_CYCLE_START_CMD_L`        | `0x0E`            | Komenda, bajt LOW                          |
+| `POST_CYCLE_START_DATA`         | `[0x00, 0x02]`    | Dane ramki (lista bajtów, edytowalna tylko w `config.py`) |
+
+`ENABLED`, `ADDR`, `CMD_H` i `CMD_L` można nadpisać zmiennymi środowiskowymi o tej samej nazwie (patrz [Zmienne środowiskowe](#zmienne-środowiskowe)); `DATA` ustawia się wyłącznie w `config.py`.
+
+Status tej funkcji jest też widoczny na wyświetlaczu OLED (3. linia: `Data Collector: ON`/`OFF`) — patrz niżej.
 
 ---
 
@@ -309,6 +326,20 @@ docker run -d \
 | `OLED_I2C_BUS` | `1`                | Magistrala I2C (Raspberry Pi: zwykle `1`)             |
 | `OLED_I2C_ADDR` | `0x3C`            | Adres urządzenia OLED na I2C                           |
 | `OLED_UPDATE_SEC` | `1.0`           | Interwał odświeżania ekranu (sekundy)                 |
+| `POST_CYCLE_START_COMMAND_ENABLED` | `True`  | Wysyłka dodatkowej komendy UART po starcie cyklu (patrz [Komenda wysyłana po starcie cyklu](#komenda-wysyłana-po-starcie-cyklu)) |
+| `POST_CYCLE_START_ADDR` | `0x1E`        | Adres docelowy tej komendy                             |
+| `POST_CYCLE_START_CMD_H` | `0xC0`       | Komenda, bajt HIGH                                     |
+| `POST_CYCLE_START_CMD_L` | `0x0E`       | Komenda, bajt LOW                                      |
+
+---
+
+## Wyświetlacz OLED
+
+Przy `OLED_ENABLED=1` i podłączonym SSD1306 (I2C) backend pokazuje na ekranie 3 linie, odświeżane co `OLED_UPDATE_SEC`:
+
+1. Lokalny adres IP stanowiska
+2. Czas `HH:MM` + `Host: <station_id>`
+3. `Data Collector: ON` / `OFF` — status funkcji [komendy po starcie cyklu](#komenda-wysyłana-po-starcie-cyklu)
 
 ---
 

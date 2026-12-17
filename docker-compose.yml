@@ -5,8 +5,11 @@ services:
     restart: unless-stopped
     # Dla poprawnego IP na OLED używamy sieci hosta (Raspberry Pi LAN IP)
     network_mode: host
+    # Współdzieli UTS namespace z hostem, żeby socket.gethostname() w kontenerze
+    # zwracał prawdziwy hostname maszyny (zamiast losowego ID kontenera lub
+    # fallbacku ze zmiennej shellowej, który wcześniej lądował na "raspberrypi").
+    uts: host
     environment:
-      - STATION_ID=${COMPUTERNAME:-${HOSTNAME:-raspberrypi}}
       - TZ=Europe/Warsaw
       - OLED_ENABLED=1
       - OLED_I2C_BUS=1

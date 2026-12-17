@@ -18,6 +18,7 @@ core/
 ├── config.py        # Konfiguracja aplikacji i UART
 ├── uart.py          # Niskopoziomowa obsługa UART
 ├── core_app.py      # Główna logika aplikacji
+├── oled_display.py  # Wyświetlacz OLED SSD1306 (IP, host, status)
 └── README.md        # Ten plik
 ```
 
@@ -104,6 +105,22 @@ DEFAULT_TIMEOUT = 1.0   # sekundy
 **Auto-detekcja systemu:**
 - Windows: `COM5` (domyślnie)
 - Linux: `/dev/ttyUSB0` (domyślnie)
+
+#### 4️⃣ Komenda wysyłana po starcie cyklu
+```python
+POST_CYCLE_START_COMMAND_ENABLED = get_env_bool("POST_CYCLE_START_COMMAND_ENABLED", True)
+POST_CYCLE_START_ADDR = get_env_int("POST_CYCLE_START_ADDR", 0x1E)
+POST_CYCLE_START_CMD_H = get_env_int("POST_CYCLE_START_CMD_H", 0xC0)
+POST_CYCLE_START_CMD_L = get_env_int("POST_CYCLE_START_CMD_L", 0x0E)
+POST_CYCLE_START_DATA = [0x00, 0x02]  # lista intów 0-255
+```
+
+**Jak działa:**
+- Gdy `POST_CYCLE_START_COMMAND_ENABLED` jest `True`, `ApplicationService._handle_cycle_start()` wywołuje `_send_post_start_command()` zaraz po wykryciu startu cyklu (poza `_status_lock`, żeby nie blokować odczytów statusu).
+- Payload (`ADDR + CMD_H + CMD_L + DATA`) jest wysyłany dokładnie tą samą ścieżką co ręczne `POST /uart/send` — przez `uart_handler.send_data()`, które samo dodaje `LEN` i `CRC` (`Frame.create()`).
+- `ENABLED`, `ADDR`, `CMD_H`, `CMD_L` można nadpisać zmiennymi środowiskowymi o tej samej nazwie; `DATA` ustawia się tylko w kodzie.
+- Wynik (sukces / timeout / brak handlera) trafia do `app_logs/` przez `AppLogger`, np. `Post-start command sent: 1EC00E0002`.
+- Status widoczny też na OLED (3. linia: `Data Collector: ON`/`OFF`) — patrz sekcja `oled_display.py` niżej.
 
 ### Funkcje pomocnicze
 
@@ -689,6 +706,21 @@ Obsługuje start nowego cyklu.
 3. Ustawia `cycle_active = True`
 4. Tworzy nowy plik logu
 5. Loguje do app log
+6. Poza `_status_lock`: jeśli `config.POST_CYCLE_START_COMMAND_ENABLED`, wywołuje `_send_post_start_command()`
+
+---
+
+**`_send_post_start_command()`** ⭐ *Nowość*
+
+Wysyła jednorazową komendę UART skonfigurowaną w `config.py` (`POST_CYCLE_START_*`), tą samą ścieżką co `POST /uart/send`.
+
+**Kroki:**
+1. Pobiera aktualny `uart_handler` z `connection_manager.get_uart_handler()` — jeśli brak, loguje warning i kończy
+2. Buduje payload: `ADDR + CMD_H + CMD_L + DATA`
+3. Wywołuje `uart_handler.send_data(payload, timeout=2)`
+4. Loguje wynik do `app_logs/` (sukces z hex payloadu, timeout, albo wyjątek)
+
+Błąd wysyłki **nie przerywa** startu cyklu — log cyklu jest już otwarty, licznik już zinkrementowany.
 
 ---
 
@@ -700,6 +732,37 @@ Obsługuje koniec cyklu.
 2. Zamyka plik logu
 3. Loguje do app log
 4. Ustawia `cycle_active = False`
+
+---
+
+## 🖥️ oled_display.py
+
+### Opis
+Minimalny serwis wyświetlacza OLED SSD1306 (I2C), uruchamiany opcjonalnie w osobnym wątku (`OledDisplayService`). Niezależny od `ApplicationService` — czyta tylko `config.py` przy każdym odświeżeniu.
+
+**Konstruktor:**
+```python
+OledDisplayService(
+    enabled: bool,
+    i2c_bus: int,
+    i2c_addr: int,
+    width: int = 128,
+    height: int = 32,
+    update_sec: float = 1.0,
+)
+```
+
+**Metody:** `start()`, `stop()`, `is_running()`.
+
+### Układ ekranu (3 linie, odświeżane co `OLED_UPDATE_SEC`)
+
+| Linia | Zawartość | Źródło |
+|-------|-----------|--------|
+| 1 | pełny adres IP | `config.get_local_ip()` |
+| 2 | `HH:MM  Host: <station_id>` | `config.get_station_id()` |
+| 3 | `Data Collector: ON`/`OFF` | `config.POST_CYCLE_START_COMMAND_ENABLED` |
+
+Linia 3 pokazuje więc bezpośrednio stan funkcji opisanej w sekcji „4️⃣ Komenda wysyłana po starcie cyklu" (wyżej, w opisie `config.py`) — operator widzi na ekranie urządzenia, czy automatyczna komenda jest aktywna, bez zaglądania do `config.py` czy logów.
 
 ---
 

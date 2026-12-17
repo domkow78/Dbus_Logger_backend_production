@@ -636,6 +636,10 @@ curl -X POST http://localhost:8000/uart/send \
 | `500 Internal Server Error` | Timeout przy wysyłaniu (linia nigdy nie była idle) |
 | `503 Service Unavailable` | UART handler nie zainicjalizowany |
 
+**Powiązana funkcja – automatyczna komenda po starcie cyklu:**
+
+Ta sama ścieżka (`uart_handler.send_data()`, `Frame.create()`) jest też używana **wewnętrznie**, bez udziału API, przez opcjonalną funkcję w `app/core/core_app.py` (`ApplicationService._send_post_start_command()`): zaraz po wykryciu startu cyklu, jeśli `config.POST_CYCLE_START_COMMAND_ENABLED` jest `True`, backend sam wysyła skonfigurowaną ramkę (`POST_CYCLE_START_ADDR/CMD_H/CMD_L/DATA` w `config.py`). Szczegóły (parametry, zmienne środowiskowe): sekcja „Komenda wysyłana po starcie cyklu" w [../core/README.md](../core/README.md).
+
 ---
 
 ## 🔐 Bezpieczeństwo
